@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>목포대학교 AR 로고 인식</title>
+    <!-- 오픈소스 Web-AR 엔진 MindAR 로드 -->
+    <script src="https://aframe.io/releases/1.3.0/aframe.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.2/dist/mindar-image-aframe.prod.js"></script>
+    <style>
+      body { margin: 0; overflow: hidden; font-family: 'Malgun Gothic', sans-serif; }
+      #loading-msg {
+        position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+        background: rgba(255, 255, 255, 0.95); padding: 20px 40px; border-radius: 12px;
+        font-size: 20px; font-weight: bold; color: #004d99; z-index: 200; display: none;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.4); text-align: center;
+      }
+      #scanning-overlay {
+        position: absolute; bottom: 50px; left: 50%; transform: translateX(-50%);
+        background: rgba(0, 0, 0, 0.7); color: white; padding: 15px 30px;
+        border-radius: 30px; font-size: 16px; font-weight: bold; z-index: 100;
+        width: 80%; max-width: 400px; text-align: center;
+      }
+      /* 추가된 스캐너 가이드라인 CSS */
+      #custom-scanner-box {
+        position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+        width: 250px; height: 250px;
+        border: 4px dashed rgba(255, 255, 255, 0.8); border-radius: 20px;
+        z-index: 100; pointer-events: none;
+        box-shadow: 0 0 0 4000px rgba(0, 0, 0, 0.4);
+      }
+      #custom-scanner-box::after {
+        content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+        border: 2px solid #004d99; border-radius: 16px;
+        animation: pulse 1.5s infinite;
+      }
+      @keyframes pulse {
+        0% { transform: scale(0.95); opacity: 0.5; }
+        50% { transform: scale(1.05); opacity: 1; }
+        100% { transform: scale(0.95); opacity: 0.5; }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="custom-scanner-box"></div>
+    <div id="scanning-overlay">📷 카메라로 목포대 로고를 비춰주세요!</div>
+    <div id="loading-msg">✅ 로고 인식 성공!<br>웹사이트로 이동합니다...</div>
+
+    <!-- MindAR Scene (targets.mind 파일을 인식 데이터로 사용) -->
+    <a-scene mindar-image="imageTargetSrc: /static/targets.mind; facingMode: user; uiScanning: no; uiLoading: no;" color-space="sRGB" renderer="colorManagement: true, physicallyCorrectLights" vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
+      <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+      
+      <!-- Target 0번 (우리가 등록할 로고 이미지) -->
+      <a-entity mindar-image-target="targetIndex: 0" id="mnu-target">
+        <!-- 로고 인식 시 그 위에 표시될 파란색 박스 -->
+        <a-box position="0 0 0" material="color: #004d99; opacity: 0.8" depth="0.1" height="0.5" width="1">
+            <a-text value="MNU Loading..." position="-0.4 0 0.06" color="white" scale="0.5 0.5 0.5"></a-text>
+        </a-box>
+      </a-entity>
+    </a-scene>
+
+    <script>
+      const target = document.getElementById('mnu-target');
+      const loadingMsg = document.getElementById('loading-msg');
+      const scanningOverlay = document.getElementById('scanning-overlay');
+      const scannerBox = document.getElementById('custom-scanner-box');
+      
+      // 화면에 에러를 표시하기 위한 디버깅 코드
+      window.addEventListener('error', function(e) {
+        scanningOverlay.innerHTML = "에러발생: " + e.message;
+        scanningOverlay.style.background = 'red';
+      });
+      window.addEventListener('unhandledrejection', function(e) {
+        scanningOverlay.innerHTML = "권한/카메라 에러: " + e.reason;
+        scanningOverlay.style.background = 'red';
+      });
+
+      document.querySelector('a-scene').addEventListener('arError', (event) => {
+        scanningOverlay.innerHTML = "AR 구동 에러 (카메라 확인 필요)";
+        scanningOverlay.style.background = 'red';
+      });
+
+      // MindAR에서 타겟을 찾았을 때 이벤트 (targetFound)
+      target.addEventListener('targetFound', () => {
+        scanningOverlay.style.display = 'none';
+        scannerBox.style.display = 'none';
+        loadingMsg.style.display = 'block';
+        
+        // 1.5초 뒤 이동
+        setTimeout(() => {
+          window.location.href = '/info';
+        }, 1500);
+      });
+    </script>
+  </body>
+</html>
